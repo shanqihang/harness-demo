@@ -1,0 +1,76 @@
+# Cursor AI Rules — 前馈引导文件（Feedforward Guide for IDE AI）
+#
+# 本文件由 Cursor、GitHub Copilot 等 AI 编码工具自动读取。
+# 与 AGENTS.md 配合使用，约束 AI 在 IDE 中生成代码的行为。
+
+## 项目信息
+
+- 语言：Java 17
+- 框架：Spring Boot 3.x，六边形架构
+- 完整规则参见：AGENTS.md
+
+## 代码生成规则
+
+### 新增类时的默认模板
+
+**Service 类**:
+```java
+@Slf4j
+@Service
+@RequiredArgsConstructor
+@Transactional(readOnly = true)
+public class XxxService {
+    // 注入 Repository 接口（不注入具体实现）
+    // 修改操作加 @Transactional
+    // 返回值必须是 DTO，不能是 Entity
+}
+```
+
+**Controller 类**:
+```java
+@RestController
+@RequestMapping("/api/v1/xxx")
+@RequiredArgsConstructor
+public class XxxController {
+    // 只注入 Service，禁止注入 Repository
+    // 参数用 @Valid 注解
+    // 不写业务逻辑
+}
+```
+
+**Domain 类**:
+```java
+@Entity
+@Table(name = "xxx")
+@Getter
+@NoArgsConstructor
+public class Xxx {
+    // 无 Spring 注解
+    // 业务规则作为方法封装
+    // 状态变更必须校验前置条件
+}
+```
+
+## 禁止生成的模式
+
+- ❌ `@Autowired`（用构造器注入）
+- ❌ Controller 中 `@Autowired XxxRepository`
+- ❌ Domain 类中 `@Service`, `@Component`
+- ❌ `catch (Exception e) { e.printStackTrace(); }`
+- ❌ Service 方法直接 `return orderRepository.findById(id);`（必须转 DTO）
+
+## 测试生成规则
+
+生成测试时：
+1. 使用 `@ExtendWith(MockitoExtension.class)`
+2. 必须包含正常流程 + 至少一个异常流程
+3. 使用 AssertJ（`assertThat`），不用 JUnit 原生 `assertEquals`
+4. `@DisplayName` 用中文描述业务含义
+
+## 运行验证命令
+
+生成代码后，提示用户运行：
+```bash
+mvn test -Dtest=ArchitectureTest  # 先验证架构
+mvn test                           # 再运行全部测试
+```
